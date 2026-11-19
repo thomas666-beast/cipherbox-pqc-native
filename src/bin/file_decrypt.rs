@@ -4,7 +4,7 @@ use std::env;
 use std::fs::File;
 use std::io::Read;
 use std::process;
-use zeroize::Zeroize;
+use zeroize::{Zeroize, Zeroizing};
 
 // All work happens in `run` so that `AtomicOutput`'s destructor deletes the
 // partial plaintext file on any error, before `main` calls `process::exit`.
@@ -26,21 +26,26 @@ fn run(args: &[String], pass_spec: Option<&str>) -> Result<(), String> {
         AtomicOutput::create(&args[3], true).map_err(|e| format!("create output: {e}"))?;
 
     let mut buf = vec![0u8; 65536];
-    let mut out_buf = Vec::with_capacity(buf.len());
+    let mut out_buf = Zeroizing::new(Vec::with_capacity(buf.len()));
     loop {
         let n = input.read(&mut buf).map_err(|e| format!("read: {e}"))?;
         if n == 0 {
             break;
         }
-        out_buf.clear();
-        dec.update(&buf[..n], &mut out_buf).map_err(|e| e.to_string())?;
+        dec.update(&buf[..n], &mut out_buf)
+            .map_err(|e| e.to_string())?;
         if !out_buf.is_empty() {
-            output.write_all(&out_buf).map_err(|e| format!("write: {e}"))?;
+            output
+                .write_all(&out_buf)
+                .map_err(|e| format!("write: {e}"))?;
+            out_buf.as_mut_slice().zeroize();
+            out_buf.clear();
         }
     }
-    out_buf.clear();
     dec.finish(&mut out_buf).map_err(|e| e.to_string())?;
-    output.write_all(&out_buf).map_err(|e| format!("write: {e}"))?;
+    output
+        .write_all(&out_buf)
+        .map_err(|e| format!("write: {e}"))?;
     output.commit().map_err(|e| format!("finalize output: {e}"))
 }
 
