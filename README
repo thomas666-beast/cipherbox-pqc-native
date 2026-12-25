@@ -7,7 +7,7 @@
              key wrapping, signature verification, room
              verifier derivation.
 
-                          Version 0.7.0  |  MIT License
+                          Version 0.8.1  |  MIT License
                           Status: UNAUDITED.
 
 ================================================================================
@@ -79,7 +79,7 @@ Install system-wide (optional):
 To use the library in another Rust project:
 
   [dependencies]
-  cipherbox-pqc-native = "0.7"
+  cipherbox-pqc-native = "0.8"
 
   // The entire core API is re-exported:
   use cipherbox_pqc_native::{MlKemKeyPair, room, file};
